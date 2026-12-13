@@ -1,35 +1,125 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
+import { useMemo, useState } from 'react'
+import AuthPage from './AuthPage.jsx'
 import './App.css'
 
-function App() {
-  const [count, setCount] = useState(0)
+const navGroups = [
+  { label: 'WORKSPACE', items: [['Overview', 'grid'], ['My projects', 'layers'], ['Import from GitHub', 'github'], ['Project connections', 'nodes']] },
+  { label: 'REVIVAL', items: [['Revival center', 'spark'], ['Activity', 'activity']] },
+]
 
-  return (
-    <>
-      <div>
-        <a href="https://vite.dev" target="_blank">
-          <img src={viteLogo} className="logo" alt="Vite logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
+const seedProjects = [
+  { id: 1, name: 'Atlas UI Kit', description: 'A modular component system built for fast-moving product teams.', stack: ['React', 'TypeScript', 'Storybook'], status: 'Paused', score: 86, updated: 'Oct 14, 2026', icon: '◈', tone: 'violet', purpose: 'A reusable component library for internal product teams.', features: ['Accessible component primitives', 'Theme tokens', 'Storybook documentation'], architecture: 'A package-based design system with shared tokens and independently composable components.' },
+  { id: 2, name: 'Signal Notes', description: 'A lightweight knowledge base for capturing ideas as they happen.', stack: ['Next.js', 'PostgreSQL', 'Tailwind'], status: 'Abandoned', score: 62, updated: 'Sep 02, 2026', icon: '⌁', tone: 'mint', purpose: 'Capture and connect short-form research notes.', features: ['Markdown editor', 'Tag-based search', 'Related note suggestions'], architecture: 'A server-rendered web app with a relational store and a small search service.' },
+  { id: 3, name: 'Orbit Metrics', description: 'A clean analytics workspace for indie makers and small teams.', stack: ['Vue', 'Node.js', 'MongoDB'], status: 'Archived', score: 41, updated: 'Jul 28, 2026', icon: '◎', tone: 'amber', purpose: 'Give small teams a focused view of product usage.', features: ['Event ingestion', 'Weekly summaries', 'Shareable reports'], architecture: 'A single-page dashboard consuming a REST API backed by a document database.' },
+]
+
+const icons = {
+  grid: <><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></>,
+  layers: <><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></>,
+  nodes: <><circle cx="6" cy="6" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="12" cy="18" r="3"/><path d="m8.5 7.5 2 7m5-7-2 7M9 6h6"/></>,
+  spark: <><path d="m12 3 1.9 5.8L20 11l-6.1 2.2L12 19l-2-5.8L4 11l6-2.2L12 3Z"/><path d="m19 14 1 2.5 2 1-2 1L19 21l-1-2.5-2-1 2-1 1-2.5Z"/></>,
+  activity: <><path d="M3 12h4l3-8 4 16 3-8h4"/></>,
+  search: <><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></>,
+  plus: <><path d="M12 5v14M5 12h14"/></>,
+  arrow: <><path d="M5 12h14m-6-6 6 6-6 6"/></>,
+  github: <><path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 6v-3.9a3.4 3.4 0 0 0-.9-2.7c3-.3 6.2-1.5 6.2-6.8a5.3 5.3 0 0 0-1.4-3.7 4.9 4.9 0 0 0-.1-3.7s-1.2-.4-3.9 1.4a13.5 13.5 0 0 0-7 0C5.2.8 4 1.2 4 1.2a4.9 4.9 0 0 0-.1 3.7 5.3 5.3 0 0 0-1.4 3.7c0 5.3 3.2 6.5 6.2 6.8a3.4 3.4 0 0 0-.9 2.7V22"/></>,
+  close: <><path d="m18 6-12 12M6 6l12 12"/></>,
+  chevron: <><path d="m9 18 6-6-6-6"/></>,
+  menu: <><path d="M4 6h16M4 12h16M4 18h16"/></>,
+  clock: <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>,
+  check: <><path d="m5 12 4 4L19 6"/></>,
+  filter: <><path d="M4 7h16M7 12h10m-7 5h4"/></>,
+  more: <><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></>,
+}
+
+function Icon({ name, size = 18 }) {
+  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{icons[name]}</svg>
+}
+
+function Brand() {
+  return <div className="brand"><span className="brand-mark"><span/><span/><span/><span/></span><span>graveyard<span className="brand-period">.</span></span></div>
+}
+
+function StatCard({ label, value, note, icon, tint }) {
+  return <article className="stat-card"><div className="stat-top"><span>{label}</span><span className={`stat-icon ${tint}`}><Icon name={icon} size={17}/></span></div><strong>{value}</strong><span className="stat-note">{note}</span></article>
+}
+
+function ProjectCard({ project, onOpen }) {
+  return <article className="project-card">
+    <div className="project-card-top"><div className={`project-logo ${project.tone}`}>{project.icon}</div><button className="icon-button subtle" aria-label={`More options for ${project.name}`}><Icon name="more"/></button></div>
+    <button className="project-title" onClick={() => onOpen(project)}>{project.name}<Icon name="arrow" size={15}/></button>
+    <p>{project.description}</p>
+    <div className="tech-list">{project.stack.map(item => <span className="tech-chip" key={item}>{item}</span>)}</div>
+    <div className="project-card-bottom"><span className={`status-pill ${project.status.toLowerCase().replaceAll(' ', '-')}`}><span/> {project.status}</span><span className="score-label"><span className="score-dot"/>{project.score} <span>revival score</span></span></div>
+  </article>
+}
+
+function AddProjectModal({ onClose, onAdd }) {
+  const [name, setName] = useState('')
+  const [description, setDescription] = useState('')
+  const [purpose, setPurpose] = useState('')
+  const [stack, setStack] = useState('')
+  const [features, setFeatures] = useState('')
+  const [architecture, setArchitecture] = useState('')
+  const [dependencies, setDependencies] = useState('')
+  const [apis, setApis] = useState('')
+  const [database, setDatabase] = useState('')
+  const [reusableComponents, setReusableComponents] = useState('')
+  const [sourceReferences, setSourceReferences] = useState('')
+  const [status, setStatus] = useState('Paused')
+  const submit = (event) => {
+    event.preventDefault()
+    if (!name.trim() || !description.trim()) return
+    onAdd({ id: Date.now(), name: name.trim(), description: description.trim(), purpose: purpose.trim(), stack: stack.split(',').map(item => item.trim()).filter(Boolean).slice(0, 4), features: features.split('\n').map(item => item.trim()).filter(Boolean), architecture: architecture.trim(), dependencies: dependencies.trim(), apis: apis.trim(), database: database.trim(), reusableComponents: reusableComponents.trim(), sourceReferences: sourceReferences.trim(), status, score: 0, updated: 'Just now', icon: '◇', tone: 'violet' })
+  }
+  return <div className="modal-backdrop" role="presentation" onMouseDown={event => event.target === event.currentTarget && onClose()}><section className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div className="modal-head"><div><span className="eyebrow">NEW ARCHIVE</span><h2 id="modal-title">Save a project</h2><p>Give your unfinished work a place to land.</p></div><button className="icon-button" onClick={onClose} aria-label="Close dialog"><Icon name="close"/></button></div><form onSubmit={submit} className="project-form"><label>Project name<input autoFocus value={name} onChange={event => setName(event.target.value)} placeholder="e.g. Weekend prototype" required maxLength={80}/></label><label>One-line description<textarea value={description} onChange={event => setDescription(event.target.value)} placeholder="What were you hoping to build?" required rows={3} maxLength={220}/></label><label>Project purpose <span className="optional">optional</span><textarea value={purpose} onChange={event => setPurpose(event.target.value)} placeholder="The problem it set out to solve" rows={2} maxLength={300}/></label><label>Technologies <span className="optional">comma separated</span><input value={stack} onChange={event => setStack(event.target.value)} placeholder="React, Node.js, PostgreSQL"/></label><label>Features <span className="optional">one per line</span><textarea value={features} onChange={event => setFeatures(event.target.value)} placeholder={'Authentication\nDashboard\nExport reports'} rows={3}/></label><label>Architecture <span className="optional">optional</span><textarea value={architecture} onChange={event => setArchitecture(event.target.value)} placeholder="How the main parts fit together" rows={2}/></label><label>Dependencies <span className="optional">optional</span><textarea value={dependencies} onChange={event => setDependencies(event.target.value)} placeholder="Important packages and services" rows={2}/></label><label>APIs & database structure <span className="optional">optional</span><textarea value={apis} onChange={event => setApis(event.target.value)} placeholder="API routes, data sources, or integration notes" rows={2}/></label><label>Database notes <span className="optional">optional</span><textarea value={database} onChange={event => setDatabase(event.target.value)} placeholder="Collections, tables, or key entities" rows={2}/></label><label>Reusable components <span className="optional">optional</span><textarea value={reusableComponents} onChange={event => setReusableComponents(event.target.value)} placeholder="Useful components to reuse elsewhere" rows={2}/></label><label>Source file references <span className="optional">optional</span><textarea value={sourceReferences} onChange={event => setSourceReferences(event.target.value)} placeholder="src/components/..." rows={2}/></label><label>Current status<select value={status} onChange={event => setStatus(event.target.value)}><option>Paused</option><option>Abandoned</option><option>Archived</option><option>In progress</option></select></label><div className="form-note"><Icon name="spark" size={16}/> This manual entry starts with your notes. DNA analysis is not run automatically.</div><div className="modal-actions"><button type="button" className="button secondary" onClick={onClose}>Cancel</button><button className="button primary" type="submit">Save project <Icon name="arrow" size={15}/></button></div></form></section></div>
+}
+
+function DetailPanel({ project, onClose }) {
+  if (!project) return null
+  const sections = [['Purpose', project.purpose], ['Features', project.features?.join(' · ')], ['Architecture', project.architecture], ['Dependencies', project.dependencies], ['APIs', project.apis], ['Database structure', project.database], ['Reusable components', project.reusableComponents], ['Source file references', project.sourceReferences]]
+  return <div className="modal-backdrop" role="presentation" onMouseDown={event => event.target === event.currentTarget && onClose()}><section className="detail-panel" role="dialog" aria-modal="true" aria-labelledby="detail-title"><div className="detail-header"><button className="back-link" onClick={onClose}>← Back to projects</button><button className="icon-button" onClick={onClose} aria-label="Close details"><Icon name="close"/></button></div><div className={`project-logo detail-logo ${project.tone}`}>{project.icon}</div><span className="eyebrow">PROJECT DNA · MANUAL ARCHIVE</span><h2 id="detail-title">{project.name}</h2><p className="detail-description">{project.description}</p><div className="detail-score"><span className="score-ring">{project.score || '—'}</span><div><strong>Revival score</strong><span>{project.score ? 'Based on documented progress and project health' : 'Not generated yet'}</span></div></div><div className="detail-section"><span className="eyebrow">TECH STACK</span><div className="tech-list">{project.stack.length ? project.stack.map(item => <span className="tech-chip" key={item}>{item}</span>) : <span className="muted">No technologies listed</span>}</div></div>{sections.filter(([, content]) => content).map(([title, content]) => <div className="detail-section" key={title}><span className="eyebrow">{title.toUpperCase()}</span><p>{content}</p></div>)}<div className="detail-footer">Last updated {project.updated}</div></section></div>
+}
+
+function App() {
+  const [projects, setProjects] = useState(seedProjects)
+  const [activeNav, setActiveNav] = useState('Overview')
+  const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState('All projects')
+  const [isAdding, setIsAdding] = useState(false)
+  const [selectedProject, setSelectedProject] = useState(null)
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const [authMode, setAuthMode] = useState(null)
+  const [idea, setIdea] = useState('')
+  const [ideaSearched, setIdeaSearched] = useState(false)
+  const [tasks, setTasks] = useState([{ id: 1, text: 'Audit the existing component tokens', done: true }, { id: 2, text: 'Document the accessibility gaps', done: false }, { id: 3, text: 'Publish the first stable package', done: false }])
+  const visibleProjects = useMemo(() => projects.filter(project => {
+    const matchesQuery = `${project.name} ${project.description} ${project.stack.join(' ')}`.toLowerCase().includes(query.toLowerCase())
+    return matchesQuery && (filter === 'All projects' || project.status === filter)
+  }), [projects, query, filter])
+  const addProject = project => { setProjects(current => [project, ...current]); setIsAdding(false); setActiveNav('My projects') }
+  const toggleTask = id => setTasks(current => current.map(task => task.id === id ? { ...task, done: !task.done } : task))
+  if (authMode) return <AuthPage initialMode={authMode} onBack={() => setAuthMode(null)} />
+  const renderNav = () => <>{navGroups.map(group => <div className="nav-group" key={group.label}><span className="nav-label">{group.label}</span>{group.items.map(([label, icon]) => <button key={label} className={`nav-item ${activeNav === label ? 'active' : ''}`} onClick={() => { setActiveNav(label); setMobileOpen(false) }}><Icon name={icon}/><span>{label}</span>{label === 'My projects' && <span className="nav-count">{projects.length}</span>}</button>)}</div>)}<div className="sidebar-bottom"><div className="connection-card"><span className="connection-dot"/><div><strong>Workspace preview</strong><span>Sample data · not connected</span></div></div><button className="nav-item" onClick={() => setActiveNav('Settings')}><span className="avatar">R</span><span className="profile-copy"><strong>Demo workspace</strong><small>Settings</small></span><Icon name="chevron" size={15}/></button></div></>
+  return <div className="app-shell">
+    <aside className={`sidebar ${mobileOpen ? 'mobile-open' : ''}`}><div className="sidebar-brand"><Brand/><button className="mobile-close icon-button" onClick={() => setMobileOpen(false)} aria-label="Close navigation"><Icon name="close"/></button></div><div className="workspace-switch"><span className="workspace-avatar">G</span><span><strong>My workspace</strong><small>Personal</small></span><Icon name="chevron" size={15}/></div><nav aria-label="Main navigation">{renderNav()}</nav><div className="sidebar-footer"><span className="online-dot"/>Local preview mode<span className="version">v0.1</span></div></aside>
+    {mobileOpen && <button className="mobile-scrim" aria-label="Close navigation" onClick={() => setMobileOpen(false)}/>}
+    <main className="main-area"><header className="topbar"><button className="mobile-menu icon-button" aria-label="Open navigation" onClick={() => setMobileOpen(true)}><Icon name="menu"/></button><div className="breadcrumb">Workspace <Icon name="chevron" size={14}/><strong>{activeNav}</strong></div><div className="topbar-actions"><span className="preview-badge"><span/>Preview workspace</span><button className="sign-in-trigger" onClick={() => setAuthMode('sign-in')}>Sign in</button></div></header>
+      <div className="page-wrap"><div className="notice"><span className="notice-mark"><Icon name="spark" size={15}/></span><span><strong>Sample workspace</strong> — these example projects are for preview only. Your account data is not connected.</span><button aria-label="Dismiss preview notice" onClick={event => event.currentTarget.parentElement.remove()}><Icon name="close" size={15}/></button></div>
+        {activeNav === 'Overview' && <><section className="welcome-row"><div><span className="eyebrow">MONDAY, NOVEMBER 24, 2026</span><h1>Good to see you again<span className="accent">.</span></h1><p>Your unfinished ideas still have a future.</p></div><button className="button primary" onClick={() => setIsAdding(true)}><Icon name="plus"/> Add a project</button></section>
+          <section className="stats-grid" aria-label="Workspace summary"><StatCard label="Archived projects" value={projects.length.toString().padStart(2, '0')} note="Across your workspace" icon="layers" tint="lavender"/><StatCard label="Worth revisiting" value={String(projects.filter(project => project.score >= 70).length).padStart(2, '0')} note="Strong revival potential" icon="spark" tint="mint-tint"/><StatCard label="Reusable components" value="—" note="No analysis run yet" icon="nodes" tint="amber-tint"/><StatCard label="GitHub connection" value="Off" note="Connect when ready" icon="github" tint="pink-tint"/></section>
+          <section className="content-grid"><div className="primary-column"><div className="section-heading"><div><span className="eyebrow">YOUR COLLECTION</span><h2>Recently archived</h2></div><button className="text-link" onClick={() => setActiveNav('My projects')}>View all <Icon name="arrow" size={15}/></button></div><div className="project-grid">{projects.slice(0, 2).map(project => <ProjectCard key={project.id} project={project} onOpen={setSelectedProject}/>)}</div><div className="section-heading connection-heading"><div><span className="eyebrow">CROSS-PROJECT INTELLIGENCE</span><h2>Find your next starting point</h2></div></div><form className="idea-box" onSubmit={event => { event.preventDefault(); setIdeaSearched(Boolean(idea.trim())) }}><span className="idea-icon"><Icon name="spark"/></span><input aria-label="Describe a project idea" value={idea} onChange={event => setIdea(event.target.value)} placeholder="What are you thinking of building?"/><button className="button primary compact" type="submit"><span>Explore</span><Icon name="arrow" size={15}/></button></form>{ideaSearched && <div className="idea-result"><span className="result-check"><Icon name="nodes" size={16}/></span><p><strong>Preview mode</strong> Similarity search needs your connected backend. Your idea is ready to analyze once integrations are enabled.</p><button onClick={() => setIdeaSearched(false)} aria-label="Dismiss result"><Icon name="close" size={15}/></button></div>}</div>
+            <aside className="side-column"><div className="side-card revisit-card"><span className="eyebrow">A GOOD ONE TO REVISIT</span><div className="revisit-project"><div className="project-logo violet">◈</div><div><strong>Atlas UI Kit</strong><span>Paused · added Oct 14</span></div></div><p>Strong foundations and a clear path to a first release. Your reusable tokens could unlock other projects, too.</p><div className="revisit-score"><strong>86</strong><span>/ 100</span><span className="score-caption">revival score</span></div><button className="button secondary full" onClick={() => { setActiveNav('Revival center'); setSelectedProject(projects.find(project => project.name === 'Atlas UI Kit')) }}>Explore revival path <Icon name="arrow" size={15}/></button></div><div className="side-card activity-card"><div className="side-card-heading"><span className="eyebrow">RECENT ACTIVITY</span><button className="icon-button subtle" aria-label="More activity"><Icon name="more"/></button></div><div className="activity-entry"><span className="activity-icon purple"><Icon name="spark" size={15}/></span><div><strong>Project DNA generated</strong><span>Atlas UI Kit · 2 days ago</span></div></div><div className="activity-entry"><span className="activity-icon green"><Icon name="check" size={15}/></span><div><strong>Roadmap task completed</strong><span>Signal Notes · 5 days ago</span></div></div><button className="text-link activity-link" onClick={() => setActiveNav('Activity')}>See activity <Icon name="arrow" size={15}/></button></div></aside></section></>}
+        {activeNav === 'My projects' && <section className="projects-page"><div className="welcome-row"><div><span className="eyebrow">YOUR COLLECTION</span><h1>My projects<span className="accent">.</span></h1><p>Every unfinished idea, in one place.</p></div><button className="button primary" onClick={() => setIsAdding(true)}><Icon name="plus"/> Add a project</button></div><div className="project-toolbar"><label className="search-field"><Icon name="search" size={17}/><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search projects or tech"/></label><label className="filter-field"><Icon name="filter" size={16}/><select value={filter} onChange={event => setFilter(event.target.value)} aria-label="Filter by status"><option>All projects</option><option>Paused</option><option>Abandoned</option><option>Archived</option><option>In progress</option></select></label><span className="result-count">{visibleProjects.length} projects</span></div>{visibleProjects.length ? <div className="project-grid all-projects">{visibleProjects.map(project => <ProjectCard key={project.id} project={project} onOpen={setSelectedProject}/>)}</div> : <div className="empty-state"><span className="empty-icon"><Icon name="search" size={22}/></span><h2>No projects found</h2><p>Try a different search or clear the status filter.</p><button className="text-link" onClick={() => { setQuery(''); setFilter('All projects') }}>Clear filters</button></div>}</section>}
+        {activeNav === 'Import from GitHub' && <section className="other-page"><span className="eyebrow">REPOSITORY IMPORT</span><h1>Import from GitHub<span className="accent">.</span></h1><p>Bring a repository in and turn its history into a useful technical snapshot.</p><div className="feature-empty"><div className="feature-icon"><Icon name="github" size={24}/></div><h2>Connect a GitHub profile</h2><p>Repository browsing and automatic Project DNA analysis are not wired to this frontend preview. The existing backend has authenticated project routes, but no GitHub repository import or DNA-analysis routes.</p><div className="form-note"><Icon name="clock" size={16}/> Nothing will be imported until OAuth and the required API endpoints are connected.</div><button className="button secondary" onClick={() => setActiveNav('Settings')}>View connection requirements <Icon name="arrow" size={15}/></button></div></section>}{activeNav === 'Project connections' && <section className="other-page"><span className="eyebrow">CROSS-PROJECT INTELLIGENCE</span><h1>Project connections<span className="accent">.</span></h1><p>Find the useful pieces hiding in your old work.</p><div className="feature-empty"><div className="feature-icon"><Icon name="nodes" size={24}/></div><h2>See how your projects connect</h2><p>Once your projects have Project DNA, we can map shared technologies, reusable components, and ideas worth combining.</p><div className="connection-preview"><div className="connection-node"><span className="node-dot violet-dot"/>Atlas UI Kit<small>Component library</small></div><span className="node-line"><i>shared tokens</i></span><div className="connection-node"><span className="node-dot mint-dot"/>Signal Notes<small>Knowledge base</small></div></div><button className="button secondary" onClick={() => setActiveNav('My projects')}>Browse your projects <Icon name="arrow" size={15}/></button></div></section>}
+        {activeNav === 'Revival center' && <section className="other-page"><span className="eyebrow">PICK UP WHERE YOU LEFT OFF</span><h1>Revival center<span className="accent">.</span></h1><p>Small, clear next steps make a comeback easier.</p><div className="revival-layout"><div className="revival-project-card"><div className="revisit-project"><div className="project-logo violet">◈</div><div><strong>Atlas UI Kit</strong><span>Paused · React, TypeScript</span></div></div><span className="revival-badge"><Icon name="spark" size={14}/> High potential</span><h2>Your next few steps</h2><div className="task-progress"><span>{tasks.filter(task => task.done).length} of {tasks.length} completed</span><div><i style={{ width: `${tasks.filter(task => task.done).length / tasks.length * 100}%` }}/></div></div><div className="task-list">{tasks.map(task => <label key={task.id} className={`task-row ${task.done ? 'done' : ''}`}><input type="checkbox" checked={task.done} onChange={() => toggleTask(task.id)}/><span className="custom-check"><Icon name="check" size={13}/></span><span>{task.text}</span></label>)}</div><button className="text-link add-task" onClick={() => setTasks(current => [...current, { id: Date.now(), text: 'Write down the next milestone', done: false }])}><Icon name="plus" size={15}/> Add a next step</button></div><div className="revival-aside"><div className="side-card"><span className="eyebrow">A NOTE ON SCORES</span><h3>Useful, not absolute.</h3><p>Revival scores are estimates based on documented progress, unfinished work, dependency health, and blockers. A score should always come with its reasoning.</p><button className="text-link" onClick={() => setSelectedProject(projects[0])}>View score details <Icon name="arrow" size={15}/></button></div></div></div></section>}
+        {activeNav === 'Activity' && <section className="other-page"><span className="eyebrow">THE PAPER TRAIL</span><h1>Activity<span className="accent">.</span></h1><p>A quiet record of what changed across your workspace.</p><div className="timeline"><div className="timeline-day">THIS WEEK</div><div className="timeline-row"><span className="activity-icon purple"><Icon name="spark" size={15}/></span><div><strong>Project DNA generated</strong><p>Atlas UI Kit · Core architecture and component map were added.</p></div><span>2 days ago</span></div><div className="timeline-row"><span className="activity-icon green"><Icon name="check" size={15}/></span><div><strong>Roadmap task completed</strong><p>Signal Notes · Set up the initial project structure.</p></div><span>5 days ago</span></div><div className="timeline-day">EARLIER</div><div className="timeline-row"><span className="activity-icon amber-icon"><Icon name="layers" size={15}/></span><div><strong>Project archived</strong><p>Orbit Metrics · Added to your project collection.</p></div><span>Jul 28</span></div></div></section>}
+        {activeNav === 'Settings' && <section className="other-page"><span className="eyebrow">WORKSPACE PREFERENCES</span><h1>Settings<span className="accent">.</span></h1><p>Manage account connections and workspace details.</p><div className="settings-card"><div className="settings-title"><span className="workspace-avatar">G</span><div><strong>Demo workspace</strong><span>Sample preview · no account connected</span></div><span className="settings-tag">PREVIEW</span></div><div className="settings-row"><div><strong>Account access</strong><span>Sign-in and registration screens are frontend-only</span></div><button className="button secondary" onClick={() => setAuthMode('sign-in')}>Open sign in</button></div><div className="settings-row"><div><strong>GitHub profile</strong><span>Connect your profile to import repositories</span></div><button className="button secondary" onClick={() => alert('GitHub OAuth is not connected in this frontend-only preview.')}>Not connected</button></div><div className="settings-row"><div><strong>Backend API</strong><span>Project CRUD routes are available; AI and dashboard routes need connection setup.</span></div><span className="api-status"><i/> Preview only</span></div></div></section>}
       </div>
-      <h1>Vite + React</h1>
-      <div className="card">
-        <button onClick={() => setCount((count) => count + 1)}>
-          count is {count}
-        </button>
-        <p>
-          Edit <code>src/App.jsx</code> and save to test HMR
-        </p>
-      </div>
-      <p className="read-the-docs">
-        Click on the Vite and React logos to learn more
-      </p>
-    </>
-  )
+    </main>
+    {isAdding && <AddProjectModal onClose={() => setIsAdding(false)} onAdd={addProject}/>}
+    {selectedProject && <DetailPanel project={selectedProject} onClose={() => setSelectedProject(null)}/>}
+  </div>
 }
 
 export default App
