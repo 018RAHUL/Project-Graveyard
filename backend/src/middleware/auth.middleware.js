@@ -22,6 +22,10 @@ const authMiddleware = async (req, res, next) => {
       });
     }
 
+    // Verified Supabase user
+    req.authUser = data.user;
+
+    // Application identity
     req.user = {
       id: data.user.id,
       email: data.user.email,

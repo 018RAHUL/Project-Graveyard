@@ -31,4 +31,4 @@ export const deleteProject = async (userId, projectId) => {
     _id: projectId,
     userId,
   });
-};w
+};
