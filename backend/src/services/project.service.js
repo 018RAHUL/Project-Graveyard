@@ -1,34 +1,6 @@
-import Project from "../models/Project.js";
-
-export const createProject = async (userId, projectData) => {
-  return await Project.create({
-    ...projectData,
-    userId,
-  });
-};
-
-export const getAllProjects = async (userId) => {
-  return await Project.find({ userId }).sort({ createdAt: -1 });
-};
-
-export const getProjectById = async (userId, projectId) => {
-  return await Project.findOne({
-    _id: projectId,
-    userId,
-  });
-};
-
-export const updateProject = async (userId, projectId, updateData) => {
-  return await Project.findOneAndUpdate(
-    { _id: projectId, userId },
-    updateData,
-    { new: true, runValidators: true }
-  );
-};
-
-export const deleteProject = async (userId, projectId) => {
-  return await Project.findOneAndDelete({
-    _id: projectId,
-    userId,
-  });
-};
+import Project from "../models/Project.js";import Activity from "../models/Activity.js";
+export const createProject=async(userId,data)=>{const project=await Project.create({...data,userId});await Activity.create({userId,projectId:project._id,type:"project_created",message:`Created ${project.name}`});return project;};
+export const getAllProjects=async(userId,{page=1,limit=20,status}={})=>{const filter={userId,...(status?{status}:{})};const [items,total]=await Promise.all([Project.find(filter).sort({updatedAt:-1}).skip((page-1)*limit).limit(limit),Project.countDocuments(filter)]);return {items,total,page, pages:Math.ceil(total/limit)};};
+export const getProjectById=(userId,id)=>Project.findOne({_id:id,userId});
+export const updateProject=async(userId,id,data)=>{const p=await Project.findOneAndUpdate({_id:id,userId},data,{new:true,runValidators:true});if(p)await Activity.create({userId,projectId:p._id,type:"project_updated",message:`Updated ${p.name}`});return p;};
+export const deleteProject=async(userId,id)=>{const p=await Project.findOneAndUpdate({_id:id,userId},{status:"archived"},{new:true});if(p)await Activity.create({userId,projectId:p._id,type:"project_archived",message:`Archived ${p.name}`});return p;};

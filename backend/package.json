@@ -1,18 +1,27 @@
 {
   "name": "project-graveyard-backend",
   "version": "1.0.0",
-  "description": "Backend API for Project Graveyard",
-  "main": "src/server.js",
+  "private": true,
   "type": "module",
+  "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
-    "dev": "nodemon src/server.js"
+    "dev": "nodemon src/server.js",
+    "test": "node --test"
   },
   "dependencies": {
+    "@google/generative-ai": "^0.24.1",
     "@supabase/supabase-js": "^2.119.0",
+    "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^8.3.0",
     "mongoose": "^9.12.1",
+    "morgan": "^1.12.1",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
     "nodemon": "^3.1.14"
   }
 }

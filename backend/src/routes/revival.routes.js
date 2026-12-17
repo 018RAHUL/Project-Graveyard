@@ -1,0 +1,2 @@
+import {Router} from "express";import auth from "../middleware/auth.middleware.js";import validate from "../middleware/validate.middleware.js";import {roadmapTaskSchema} from "../validators/revival.validator.js";import * as c from "../controllers/revival.controller.js";
+const r=Router();r.use(auth);r.post("/:projectId/assess",c.assess);r.get("/:projectId",c.list);r.patch("/:revivalId/tasks/:taskId",validate(roadmapTaskSchema),c.updateTask);export default r;

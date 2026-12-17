@@ -1,0 +1,2 @@
+import {Router} from "express";import auth from "../middleware/auth.middleware.js";import validate from "../middleware/validate.middleware.js";import {dnaSchema} from "../validators/dna.validator.js";import {getDna,saveDna,draftDna} from "../controllers/dna.controller.js";
+const r=Router();r.use(auth);r.post("/draft",draftDna);r.get("/:projectId",getDna);r.put("/:projectId",validate(dnaSchema),saveDna);export default r;

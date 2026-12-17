@@ -1,0 +1,1 @@
+export const similarityPrompt=(source,candidates)=>`Compare the source project with candidates. Return JSON array; for each include projectId, explanation, overlaps[], differences[], reusableComponents[], evidence[]. Treat matches as suggestions, never proof of code compatibility. Source: ${JSON.stringify(source)} Candidates: ${JSON.stringify(candidates)}`;

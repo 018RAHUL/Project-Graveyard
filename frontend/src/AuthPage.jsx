@@ -1,18 +1,33 @@
 import { useState } from 'react'
 import './AuthPage.css'
+import { supabase } from './lib/supabase'
 
 function GraveyardMark() {
   return <span className="auth-brand-mark" aria-hidden="true"><i/><i/><i/><i/></span>
 }
 
-export default function AuthPage({ initialMode = 'sign-in', onBack }) {
+export default function AuthPage({ initialMode = 'sign-in', onBack, onAuthenticated }) {
   const [mode, setMode] = useState(initialMode)
   const [notice, setNotice] = useState('')
   const isSignUp = mode === 'sign-up'
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
-    setNotice('This frontend preview does not create accounts yet. Connect an authentication backend to enable registration.')
+    if (!supabase) { setNotice('Authentication is not configured. Add the public Supabase URL and anon key to frontend/.env.'); return }
+    const form = new FormData(event.currentTarget)
+    const email = form.get('email'), password = form.get('password')
+    setNotice('Please wait…')
+    try {
+      const result = isSignUp ? await supabase.auth.signUp({ email, password, options: { data: { full_name: form.get('name') } } }) : await supabase.auth.signInWithPassword({ email, password })
+      if (result.error) throw result.error
+      if (result.data.session) onAuthenticated?.(result.data.session)
+      else setNotice('Check your email to confirm your account, then sign in.')
+    } catch (error) { setNotice(error.message || 'Authentication failed.') }
+  }
+  async function signInWithGitHub() {
+    if (!supabase) { setNotice('Configure Supabase first.'); return }
+    const { error } = await supabase.auth.signInWithOAuth({ provider: 'github', options: { redirectTo: window.location.origin } })
+    if (error) setNotice(error.message)
   }
 
   function changeMode(nextMode) {
@@ -54,6 +69,7 @@ export default function AuthPage({ initialMode = 'sign-in', onBack }) {
             <label className="auth-field">Password<input type="password" name="password" autoComplete={isSignUp ? 'new-password' : 'current-password'} placeholder={isSignUp ? 'At least 8 characters' : 'Enter your password'} minLength={8} required/></label>
             {isSignUp ? <label className="auth-consent"><input type="checkbox" required/><span>I agree to keep my archived projects safe and sound.</span></label> : <div className="auth-options"><label className="auth-consent"><input type="checkbox"/><span>Remember me</span></label><span className="auth-preview-tag">PREVIEW MODE</span></div>}
             <button className="auth-submit" type="submit">{isSignUp ? 'Create my account' : 'Sign in'}<span aria-hidden="true">↗</span></button>
+            <button className="auth-submit" type="button" onClick={signInWithGitHub}>Continue with GitHub <span aria-hidden="true">↗</span></button>
             {notice && <p className="auth-notice" role="status">{notice}</p>}
           </form>
 

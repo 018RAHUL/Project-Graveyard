@@ -36,9 +36,13 @@ const projectSchema = new mongoose.Schema(
       default: "unfinished",
     },
 
-    abandonmentReason: {
-      type: String,
-      default: "",
+    abandonmentReason: { type: String, default: "" },
+    notes: [{ body: { type: String, trim: true }, createdAt: { type: Date, default: Date.now } }],
+    autopsy: {
+      whatWorked: { type: String, default: "" },
+      whatFailed: { type: String, default: "" },
+      lessons: { type: String, default: "" },
+      blockers: { type: String, default: "" },
     },
   },
   { timestamps: true }

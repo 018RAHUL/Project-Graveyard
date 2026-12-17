@@ -1,0 +1,3 @@
+import {githubUser,githubRepos} from "../services/github.service.js";
+export async function profile(req,res,next){try{const token=req.headers["x-github-token"];if(!token)return res.status(400).json({success:false,message:"GitHub provider access token is required"});res.json({success:true,data:await githubUser(token)});}catch(e){next(e)}}
+export async function repositories(req,res,next){try{const token=req.headers["x-github-token"];if(!token)return res.status(400).json({success:false,message:"GitHub provider access token is required"});res.json({success:true,data:await githubRepos(token)});}catch(e){next(e)}}

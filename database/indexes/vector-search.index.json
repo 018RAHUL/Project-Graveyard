@@ -1,0 +1,22 @@
+{
+  "name": "project_dna_vector_index",
+  "type": "vectorSearch",
+  "definition": {
+    "fields": [
+      {
+        "type": "vector",
+        "path": "vector",
+        "numDimensions": 768,
+        "similarity": "cosine"
+      },
+      {
+        "type": "filter",
+        "path": "userId"
+      },
+      {
+        "type": "filter",
+        "path": "projectId"
+      }
+    ]
+  }
+}

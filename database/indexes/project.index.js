@@ -1,0 +1,1 @@
+export const projectIndexes=[{key:{userId:1,updatedAt:-1},options:{name:"user_projects_recent"}},{key:{userId:1,status:1},options:{name:"user_projects_status"}},{key:{userId:1,source:1},options:{name:"user_projects_source"}}];
