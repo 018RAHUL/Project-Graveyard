@@ -1,3 +1,4 @@
+
 import mongoose from "mongoose";
 
 const projectSchema = new mongoose.Schema(
@@ -32,12 +33,46 @@ const projectSchema = new mongoose.Schema(
 
     status: {
       type: String,
-      enum: ["unfinished", "abandoned", "active", "archived"],
-      default: "unfinished",
+      enum: [
+        "completed",
+        "in_progress",
+        "paused",
+        "abandoned",
+        "planned",
+        "on_hold",
+      ],
+      default: "planned",
     },
 
-    abandonmentReason: { type: String, default: "" },
-    notes: [{ body: { type: String, trim: true }, createdAt: { type: Date, default: Date.now } }],
+    isArchived: {
+      type: Boolean,
+      default: false,
+      index: true,
+    },
+
+    archivedAt: {
+      type: Date,
+      default: null,
+    },
+
+    abandonmentReason: {
+      type: String,
+      default: "",
+    },
+
+    notes: [
+      {
+        body: {
+          type: String,
+          trim: true,
+        },
+        createdAt: {
+          type: Date,
+          default: Date.now,
+        },
+      },
+    ],
+
     autopsy: {
       whatWorked: { type: String, default: "" },
       whatFailed: { type: String, default: "" },

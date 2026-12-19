@@ -15,6 +15,7 @@ export const api = {
   dashboard: () => request('/dashboard'), projects: (params = '') => request(`/projects?limit=100${params}`), project: id => request(`/projects/${id}`), createProject: body => request('/projects', json('POST', body)), updateProject: (id, body) => request(`/projects/${id}`, json('PUT', body)), archiveProject: id => request(`/projects/${id}`, { method: 'DELETE' }),
   dna: id => request(`/dna/${id}`), saveDna: (id, body) => request(`/dna/${id}`, json('PUT', body)), draftDna: body => request('/dna/draft', json('POST', body)),
   githubProfile: () => request('/github/profile'), githubRepositories: () => request('/github/repositories'),
+  similarityPreview: dna => request('/similarity/preview', json('POST', { dna })),
   similarity: id => request(`/similarity/${id}`), assess: id => request(`/revivals/${id}/assess`, { method: 'POST' }), revivals: id => request(`/revivals/${id}`), updateTask: (revivalId, taskId, body) => request(`/revivals/${revivalId}/tasks/${taskId}`, json('PATCH', body)),
   timeline: id => request(`/timeline/${id}`), addTimeline: (id, body) => request(`/timeline/${id}`, json('POST', body)), profile: () => request('/users/me'), updateProfile: body => request('/users/me', json('PATCH', body)), githubConnection: () => request('/users/me/github')
 }
