@@ -96,12 +96,17 @@ function MatchCard({ match, index }) {
         <p className="match-description">{project.description}</p>
       )}
 
-      {match.explanation && (
-        <div className="match-explanation">
-          <Sparkles size={16} />
-          <p>{match.explanation}</p>
+      <div className="match-explanation">
+        <Sparkles size={16} />
+        <div>
+          <strong>Why this project matches</strong>
+          <p>
+            {match.explanation?.trim()
+              ? match.explanation
+              : 'AI explanation is unavailable for this match. Review the shared features and differences below.'}
+          </p>
         </div>
-      )}
+      </div>
 
       <div className="match-detail-grid">
         <div className="match-detail">
@@ -231,7 +236,11 @@ export default function ProjectForm() {
     }
   }
 
-  const matches = Array.isArray(results?.matches) ? results.matches : []
+  const matches = Array.isArray(results?.matches)
+    ? [...results.matches].sort(
+        (a, b) => toPercent(b.similarityScore) - toPercent(a.similarityScore)
+      )
+    : []
 
   return (
     <>

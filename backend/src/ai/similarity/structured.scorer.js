@@ -1,4 +1,3 @@
-
 const normalize = (value) =>
   String(value || "")
     .toLowerCase()
@@ -8,7 +7,7 @@ const normalize = (value) =>
 
 const toSet = (values = []) =>
   new Set(
-    values
+    (Array.isArray(values) ? values : [])
       .map(normalize)
       .filter(Boolean)
   );
@@ -34,7 +33,7 @@ const textSimilarity = (a, b) => {
 };
 
 const combineArrays = (...arrays) =>
-  arrays.flatMap((arr) => arr || []);
+  arrays.flatMap((arr) => Array.isArray(arr) ? arr : []);
 
 const percentage = (value) =>
   value === null ? null : Math.round(value * 100);
@@ -107,9 +106,16 @@ export function compareProjectDNA(source, candidate) {
     availableWeight += item.weight;
   }
 
-  const similarityScore = availableWeight
-    ? Math.round((weightedTotal / availableWeight) * 100)
+  const rawScore = availableWeight
+    ? weightedTotal / availableWeight
     : 0;
+
+  // Missing DNA dimensions reduce the confidence-adjusted score.
+  const evidenceCoverage = availableWeight;
+
+  const similarityScore = Math.round(
+    rawScore * (evidenceCoverage / 100) * 100
+  );
 
   const sourceFeatures = toSet(source.features);
   const candidateFeatures = toSet(candidate.features);
@@ -128,6 +134,7 @@ export function compareProjectDNA(source, candidate) {
 
   return {
     similarityScore,
+    evidenceCoverage,
 
     breakdown: Object.fromEntries(
       Object.entries(comparisons).map(([key, value]) => [

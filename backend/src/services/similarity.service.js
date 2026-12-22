@@ -47,7 +47,7 @@ async function compareCandidates(userId, sourceDNA, vector, excludeId = null) {
     Project.find({
       _id: { $in: ids },
       userId,
-      isArchived: false,
+      isArchived: { $ne: true },
     }).lean(),
 
     ProjectDNA.find({
@@ -123,8 +123,17 @@ async function compareCandidates(userId, sourceDNA, vector, excludeId = null) {
     console.error("Similarity explanation failed:", error.message);
   }
 
-  return matches.slice(0, 10);
-}
+  return matches
+    .sort((a, b) => {
+      const scoreDifference =
+        b.similarityScore - a.similarityScore;
+
+      if (scoreDifference !== 0) return scoreDifference;
+
+      return (b.vectorScore || 0) - (a.vectorScore || 0);
+    })
+    .slice(0, 10);
+  }
 
 export async function previewSimilar(userId, sourceDNA) {
   const vector = await getEmbedding(sourceDNA);
