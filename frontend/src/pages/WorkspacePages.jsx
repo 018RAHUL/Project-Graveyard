@@ -28,12 +28,27 @@ export function GitHubImport() {
     setBusy(true);
     setError("");
     try {
-      const [p, r] = await Promise.all([
+      const [p, r, projectsResponse] = await Promise.all([
         api.githubProfile(),
         api.githubRepositories(),
+        api.projects(),
       ]);
+
+      const existingProjects = unwrapList(projectsResponse);
+
+      const importedUrls = new Set(
+        existingProjects
+          .filter(project => project.source === "github" && project.repositoryUrl)
+          .map(project => project.repositoryUrl.replace(/\/+$/, "").toLowerCase())
+      );
+
+      const availableRepos = unwrapList(r).filter(repo => {
+        const url = (repo.html_url || "").replace(/\/+$/, "").toLowerCase();
+        return !importedUrls.has(url);
+      });
+
       setProfile(p);
-      setRepos(unwrapList(r));
+      setRepos(availableRepos);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -220,7 +235,7 @@ export function Connections() {
   useEffect(() => {
     api
       .projects()
-      .then((v) => setProjects(unwrapList(v)))
+      .then((v) => setProjects(unwrapList(v).filter((project) => project.status !== "completed")))
       .catch((e) => setError(e.message));
   }, []);
   const search = async () => {
@@ -282,7 +297,11 @@ export function Connections() {
                 </p>
               </div>
               <span className="match-score">
-                {m.score ? `${Math.round(m.score * 100)}%` : ""}
+                {`${Math.round(
+                  Number(m.similarityScore) <= 1
+                    ? Number(m.similarityScore) * 100
+                    : Number(m.similarityScore)
+                )}%`}
               </span>
             </div>
           ))}

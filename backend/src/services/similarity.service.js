@@ -90,15 +90,43 @@ async function compareCandidates(userId, sourceDNA, vector, excludeId = null) {
   // AI explanation is supplementary; comparison still works if AI fails.
   try {
     const explanations = await explainSimilarities(
-      sourceDNA,
+      {
+        projectId: sourceProject?._id
+          ? String(sourceProject._id)
+          : null,
+        name: sourceProject?.name || "New Project",
+        description: sourceProject?.description || "",
+        status: sourceProject?.status || "planned",
+        dna: sourceDNA,
+      },
       matches.slice(0, 10).map((item) => ({
         projectId: String(item.project._id),
         name: item.project.name,
+        description: item.project.description,
         status: item.project.status,
+
         similarityScore: item.similarityScore,
-        similarFeatures: item.similarFeatures,
-        candidateOnlyFeatures: item.candidateOnlyFeatures,
+        breakdown: item.breakdown,
+
+        purpose: item.dna.purpose,
+        problem: item.dna.problem,
+        features: item.dna.features || [],
+
+        technologies: item.dna.technologies || [],
+        languages: item.dna.languages || [],
+        frameworks: item.dna.frameworks || [],
+        dependencies: item.dna.dependencies || [],
+
+        architecture: item.dna.architecture,
+        database: item.dna.database,
+        integrations: item.dna.integrations || [],
+
+        challenges: item.dna.challenges || [],
+        improvements: item.dna.improvements || [],
         reusableComponents: item.dna.reusableComponents || [],
+
+        similarFeatures: item.similarFeatures || [],
+        candidateOnlyFeatures: item.candidateOnlyFeatures || [],
       }))
     );
 
@@ -137,7 +165,7 @@ async function compareCandidates(userId, sourceDNA, vector, excludeId = null) {
 
 export async function previewSimilar(userId, sourceDNA) {
   const vector = await getEmbedding(sourceDNA);
-  const matches = await compareCandidates(userId, sourceDNA, vector);
+  const matches = await compareCandidates(userId, sourceDNA, vector, excludeId = null, sourceProject = null);
 
   return {
     matches,
@@ -174,7 +202,8 @@ export async function findSimilar(userId, projectId) {
     userId,
     sourceDNA,
     sourceEmbedding.vector,
-    sourceProject._id
+    sourceProject._id,
+    sourceProject
   );
 
   return {
