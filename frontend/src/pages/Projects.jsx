@@ -44,10 +44,32 @@ export default function Projects() {
   }, [])
 
   const filtered = useMemo(() => {
-    return items.filter(p =>
-      (p.name || '').toLowerCase().includes(query.toLowerCase()) &&
-      (status === 'all' || String(p.status).toLowerCase() === status)
-    )
+    const normalizedQuery = query.trim().toLowerCase()
+
+    return items.filter((p) => {
+      let projectStatus = String(p.status || 'planned')
+        .trim()
+        .toLowerCase()
+
+      // Legacy status compatibility
+      if (projectStatus === 'unfinished') projectStatus = 'paused'
+      if (projectStatus === 'active') projectStatus = 'in_progress'
+
+      const technologies = (p.technologies || p.stack || [])
+        .map(t => typeof t === 'string' ? t : t.name || '')
+        .join(' ')
+
+      const searchableText = [
+        p.name,
+        p.description,
+        technologies,
+      ].join(' ').toLowerCase()
+
+      const matchesSearch = searchableText.includes(normalizedQuery)
+      const matchesStatus = status === 'all' || projectStatus === status
+
+      return matchesSearch && matchesStatus
+    })
   }, [items, query, status])
 
   return (
@@ -61,7 +83,7 @@ export default function Projects() {
       />
 
       <div className="toolbar">
-        <SearchBox value={query} onChange={setQuery} />
+        <SearchBox value={query} onChange={setQuery} placeholder="Search projects, descriptions, technologies..."/>
 
         <select
           className="select-control"
@@ -69,10 +91,12 @@ export default function Projects() {
           onChange={e => setStatus(e.target.value)}
         >
           <option value="all">All statuses</option>
-          <option value="unfinished">Paused</option>
+          <option value="planned">Planned</option>
+          <option value="in_progress">In Progress</option>
+          <option value="paused">Paused</option>
           <option value="abandoned">Abandoned</option>
-          <option value="active">Active</option>
-          <option value="archived">Archived</option>
+          <option value="on_hold">On Hold</option>
+          <option value="completed">Completed</option>
         </select>
 
         <span className="result-count">
